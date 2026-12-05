@@ -6,6 +6,13 @@
 <title>Kartic · CV</title>
 <meta name="description" content="Kartic, PhD researcher in Life Sciences at Gachon University. Protein machine learning and the bench, in two channels.">
 <meta name="theme-color" content="#F2F3F7">
+<!-- Light whatever the device is set to. There is no prefers-color-scheme rule
+     anywhere in this file, so the OS setting never reaches the page; this tag
+     says the same thing to the browser, which paints the first frame, the
+     scrollbars and the form UI light before a byte of CSS is parsed. Dark is
+     only ever a choice made with the button, and the stylesheet's
+     :root[data-theme="dark"]{color-scheme:dark} takes over once it is made. -->
+<meta name="color-scheme" content="light">
 <!-- Opt into OS text scaling. The type below is in rem, so Dynamic Type and
      Android font-size scaling move the whole page instead of being ignored. -->
 <meta name="text-scale" content="scale">
@@ -19,7 +26,22 @@
      above the fold. SIL OFL 1.1, text in fonts/OFL.txt. -->
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-<script>document.documentElement.className='js'</script>
+<script>
+/* Restored before the first paint, not in the script at the foot of the page:
+   a visitor who chose dark last time would otherwise get a frame of light
+   first. Nothing here reads the OS setting — only the button writes cv-view. */
+(function () {
+  var d = document.documentElement;
+  d.className = 'js';
+  try {
+    if (localStorage.getItem('cv-view') === 'dark') d.setAttribute('data-theme', 'dark');
+    if (localStorage.getItem('cv-lang') === 'ko') {
+      d.setAttribute('data-lang', 'ko');
+      d.setAttribute('lang', 'ko');
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
 /* Variable faces, so one file covers every weight the page asks for. The
    weight pairs mirror what the Google API served, and unicode-range keeps the
@@ -182,11 +204,14 @@ a{color:inherit;text-decoration:none}
 /* A flex item will not shrink below its own longest word. A compound term in a
    paper title ("lipopolysaccharide-induced") is one such word, and at a 150 per
    cent OS text scale it pushed the whole title column 83 px past the screen
-   edge, where overflow-x:clip cut it off. Text items are allowed to shrink and
-   wrap; the controls and the fixed-size marks are flex:none and unaffected. */
-:where(.lead,.sh,.item h3,.repo .nm,.ed .what,.pmeta,.status) > :not(button,.btn,.num){
-  min-inline-size:0;
-}
+   edge, where overflow-x:clip cut it off.
+
+   Only the title column and the section note are released. Applied to a section
+   header as well, it let flexbox squeeze the heading narrower than the word
+   "Code", which then broke across two lines. Everything else keeps the default
+   min-width:auto, which is the floor that stops exactly that. */
+.lead > :not(.num){min-inline-size:0}
+.sh .note{min-inline-size:0}
 h1,h2,h3{color:var(--ink);margin:0;letter-spacing:-.022em;font-weight:600}
 
 /* ─────────────── toolbar ─────────────── */
@@ -502,6 +527,12 @@ footer{margin:3rem 0 0;padding:1.3rem .3rem max(3.5rem,calc(2rem + env(safe-area
   .srow,.crow{grid-template-columns:1fr;gap:.12rem}
   .hero{padding:2.2rem 0 .8rem}
   .sec{padding:2rem 0 0}
+  /* icon, heading, count and note on one row leaves a short heading a few
+     characters wide on a phone, which is how "Code" ended up over two lines.
+     The note takes its own line here and the heading keeps the first one. */
+  .sh{flex-wrap:wrap}
+  .sh h2{flex:none}
+  .sh .note{flex-basis:100%;margin-left:0;margin-top:.1rem}
   .brand span:not(.appicon){display:none}
   /* The label is the button's only accessible name, so it is clipped
      rather than removed. display:none left two unnamed buttons on a phone. */
